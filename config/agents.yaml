@@ -1,0 +1,42 @@
+# Agent 配置文件
+# 定义各智能体的默认配置
+
+agents:
+  claude-code:
+    name: Claude Code
+    type: anthropic
+    description: Anthropic Claude Code - 强大的代码助手，支持代码编写、调试、重构等
+    capabilities:
+      - code-editing
+      - file-operations
+      - bash-commands
+      - debugging
+      - refactoring
+    defaultWorkspace: /workspaces/default
+
+  open-code:
+    name: Open Code
+    type: openai
+    description: OpenAI GPT Code Assistant
+    capabilities:
+      - code-editing
+      - file-operations
+    defaultWorkspace: /workspaces/default
+
+  qoderwork:
+    name: QoderWork
+    type: custom
+    description: QoderWork Custom Agent
+    capabilities:
+      - code-editing
+    defaultWorkspace: /workspaces/default
+
+# 服务器配置
+server:
+  port: 3000
+  host: 0.0.0.0
+
+# 工作空间配置
+workspaces:
+  root: /workspaces
+  default: /workspaces/default

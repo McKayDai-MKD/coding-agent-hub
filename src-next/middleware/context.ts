@@ -1,0 +1,16 @@
+/**
+ * 上下文注入中间件
+ */
+
+import type { Context, Next } from 'hono';
+import { db, redis, agentManager, sessionService, projectService, gitService } from '../context.js';
+
+export async function contextMiddleware(c: Context, next: Next) {
+  c.set('db', db as any);
+  c.set('redis', redis as any);
+  c.set('agentManager', agentManager as any);
+  c.set('sessionService', sessionService as any);
+  c.set('projectService', projectService as any);
+  c.set('gitService', gitService as any);
+  await next();
+}

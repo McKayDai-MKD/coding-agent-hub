@@ -1,0 +1,8 @@
+[test]
+globals = true
+timeout = 10000
+
+[test.coverage]
+enabled = false
+reporter = ["text", "lcov"]
+exclude = ["tests/**", "node_modules/**"]

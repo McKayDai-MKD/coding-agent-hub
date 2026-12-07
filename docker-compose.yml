@@ -1,0 +1,168 @@
+version: "3.9"
+
+services:
+  # ==================== 基础设施 ====================
+
+  mysql:
+    image: mysql:8.0
+    container_name: agent-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-agent123}
+      MYSQL_DATABASE: agent_platform
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-agent123}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - agent-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: agent-redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6380:6379"
+    networks:
+      - agent-network
+
+  # ==================== Workspace Service ====================
+  # 独立的 workspace 容器，用于管理文件和 Git 操作
+  # 文件直接存储在宿主机 ./workspaces 目录
+
+  workspace:
+    image: alpine:3.19
+    container_name: agent-workspace
+    restart: unless-stopped
+    working_dir: /workspaces
+    command: tail -f /dev/null  # 保持容器运行
+    volumes:
+      - ./workspaces:/workspaces
+    environment:
+      - GIT_USER_NAME=Agent Platform
+      - GIT_USER_EMAIL=agent@platform.local
+    networks:
+      - agent-network
+
+  # ==================== Agent Hub ====================
+
+  hub:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agent-hub
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://root:${MYSQL_ROOT_PASSWORD:-agent123}@mysql:3306/agent_platform
+      REDIS_URL: redis://redis:6379
+      PORT: 3000
+      # API Keys
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      # Agent endpoints
+      CLAUDE_CODE_URL: http://claude-code:3001
+      OPEN_CODE_URL: http://open-code:3002
+      QODERWORK_URL: http://qoderwork:3003
+    volumes:
+      - ./workspaces:/workspaces  # 使用本地目录挂载
+      - ./config:/app/config:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      workspace:
+        condition: service_started
+    networks:
+      - agent-network
+
+  # ==================== Agent Containers ====================
+
+  claude-code:
+    build:
+      context: ./agents/claude-code
+      dockerfile: Dockerfile
+    container_name: agent-claude-code
+    restart: unless-stopped
+    environment:
+      # 阿里云百炼 Coding Plan
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_AUTH_TOKEN: ${ANTHROPIC_AUTH_TOKEN:-}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-glm-5}
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: ${ANTHROPIC_DEFAULT_HAIKU_MODEL:-glm-5}
+      ANTHROPIC_DEFAULT_OPUS_MODEL: ${ANTHROPIC_DEFAULT_OPUS_MODEL:-glm-5}
+      ANTHROPIC_DEFAULT_SONNET_MODEL: ${ANTHROPIC_DEFAULT_SONNET_MODEL:-glm-5}
+      PORT: 3001
+    volumes:
+      - ./workspaces:/workspaces  # 使用本地目录挂载
+      - claude_config:/root/.claude
+    ports:
+      - "3001:3001"
+    networks:
+      - agent-network
+    profiles:
+      - claude-code
+
+  open-code:
+    build:
+      context: ./agents/open-code
+      dockerfile: Dockerfile
+    container_name: agent-open-code
+    restart: unless-stopped
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      PORT: 3002
+    volumes:
+      - ./workspaces:/workspaces  # 使用本地目录挂载
+      - open_code_config:/root/.open-code
+    ports:
+      - "3002:3002"
+    networks:
+      - agent-network
+    profiles:
+      - open-code
+
+  qoderwork:
+    build:
+      context: ./agents/qoderwork
+      dockerfile: Dockerfile
+    container_name: agent-qoderwork
+    restart: unless-stopped
+    environment:
+      PORT: 3003
+    volumes:
+      - ./workspaces:/workspaces  # 使用本地目录挂载
+      - qoderwork_config:/root/.qoderwork
+    ports:
+      - "3003:3003"
+    networks:
+      - agent-network
+    profiles:
+      - qoderwork
+
+volumes:
+  mysql_data:
+  redis_data:
+  claude_config:
+  open_code_config:
+  qoderwork_config:
+
+networks:
+  agent-network:
+    driver: bridge
