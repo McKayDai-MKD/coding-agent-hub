@@ -57,6 +57,8 @@ Hub 本身是 Bun + Hono 的一个进程，对外提供九组路由：
 | `/api/permission` | 危险操作的人工审批 |
 | `/api/health` | 依赖健康检查 |
 
+> 完整部署、验证与排错见 **[docs/SELF-HOST.md](docs/SELF-HOST.md)**。
+
 ## 快速开始
 
 ### 1. 配置环境变量
