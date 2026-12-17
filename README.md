@@ -146,6 +146,10 @@ ws.onmessage = (event) => {
 - 没有内置用户系统，`AUTH_PASSWORD` 是单口令；多人协作需在前面加一层反代鉴权
 - 定时任务最小粒度是分钟，依赖 Redis 持久化
 
+## 相关仓库
+
+[ai-coding-engine](https://github.com/McKayDai-MKD/ai-coding-engine) 是另一种做法：它在一个 Node 服务里自己实现编排、构建、验证等多个 Agent，并自带网页界面。本仓库不自己实现 Agent，而是把现成的命令行编码助手装进容器，只对外提供统一的 API，不含前端界面。
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
